@@ -133,3 +133,26 @@ Decisiones tomadas durante el desarrollo, con su motivo. Las marcadas **(equipo)
 | **(técnica)** Liga por equipo con PFSP: con prob. 0.3 un aprendiz enfrenta una versión pasada del rival.       | Evita el olvido de estrategias y los ciclos del self-play puro.                                                 |
 | **(técnica)** Máscara de acciones (logits −∞ para las inválidas).                                           | Aplica la regla de "moverse sí o sí" sin quitar la decisión a la red, y evita desperdiciar acciones.         |
 | **(equipo)** Todo corre en Docker; los pesos se guardan por época en `runs/<run>/` para comparar instancias.  | Reproducibilidad, y poder ver cómo escala el entrenamiento entre épocas.                                      |
+
+
+### Bot heurístico
+
+Política basada en **reglas fijas, sin aprendizaje**. A diferencia de MAPPO, tiene acceso al **estado completo del entorno**, por lo que constituye un rival exigente.
+
+**Roles** (fijos según el ID):
+- Agente 0: atacante.
+- Agente 1: defensor.
+- En 1v1, el único agente ataca.
+
+**Reglas** (en cada paso, cada agente aplica la primera que se cumpla):
+1. Si lleva la bandera rival, vuelve a su base.
+2. Si un portador rival está adyacente en su mitad del mapa, le quita la bandera.
+3. Si un rival lleva su bandera, el compañero más cercano lo persigue.
+4. Si su bandera quedó en el suelo, el compañero más cercano la devuelve.
+5. Si no:
+   - el atacante va por la bandera rival;
+   - el defensor persigue a los rivales que entran a su mitad o espera frente a su base.
+
+**Movimiento:** los desplazamientos siguen el camino más corto calculado con BFS, evitando paredes y agentes. Con probabilidad `0.05` ejecuta una acción válida al azar para evitar bloqueos.
+
+**Implementación:** `src/ctf/mappo/heuristic.py` · uso: `python scripts/evaluate.py --a <run> --b heuristic`
