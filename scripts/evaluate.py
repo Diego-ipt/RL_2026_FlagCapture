@@ -1,6 +1,7 @@
 """Enfrenta dos políticas (mitad de las partidas de cada lado).
 docker compose run --rm ctf python scripts/evaluate.py --a sp_2v2 --b random
 docker compose run --rm ctf python scripts/evaluate.py --a sp_2v2:400 --b sp_2v2:50
+docker compose run --rm ctf python scripts/evaluate.py --a heuristic --b random
 Política: 'random', 'RUN' (último checkpoint) o 'RUN:EPOCH'."""
 import argparse
 import sys
@@ -19,10 +20,15 @@ ap.add_argument("--b", "--opponent", dest="b", default="random", help="rival")
 ap.add_argument("--episodes", type=int, default=200)
 ap.add_argument("--stochastic", action="store_true")
 ap.add_argument("--seed", type=int, default=12345)
+ap.add_argument("--config", default="configs/selfplay_2v2_walls.yaml",
+                help="mapa a usar si ninguna política es un run entrenado (p. ej. heuristic vs random)")
 a = ap.parse_args()
 
 pa, na, cfg = make_policy(a.a, a.seed, a.stochastic)
 pb, nb, cfg_b = make_policy(a.b, a.seed + 1, a.stochastic)
+if cfg is None and cfg_b is None:
+    import yaml
+    cfg = yaml.safe_load(open(a.config))
 env = CTFParallelEnv(**(cfg or cfg_b)["env"])
 res, lens, rets, zs, sides = [], [], [], [], []
 for k in range(a.episodes):

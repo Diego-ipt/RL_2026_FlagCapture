@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 from ctf.checkpoint import RunStore
+from ctf.mappo.heuristic import HeuristicPolicy
 from ctf.mappo.opponents import RandomPolicy, TeamPolicy
 from ctf.mappo.trainer import build_actor
 
@@ -23,9 +24,11 @@ def load_actors(run, epoch="latest", root="runs"):
 
 
 def make_policy(spec, seed=0, stochastic=False):
-    """spec: 'random' o 'RUN' o 'RUN:EPOCH'. Devuelve (política, nombre, cfg o None)."""
+    """spec: 'random', 'heuristic', 'RUN' o 'RUN:EPOCH'. Devuelve (política, nombre, cfg o None)."""
     if spec in (None, "random"):
         return RandomPolicy(seed), "random", None
+    if spec == "heuristic":
+        return HeuristicPolicy(seed), "heuristic", None
     run, _, epoch = spec.partition(":")
     actors, cfg, ep = load_actors(run, epoch or "latest")
     return TeamPolicy(actors, stochastic), f"{run}@{ep}", cfg
