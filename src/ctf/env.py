@@ -47,10 +47,11 @@ class CTFParallelEnv(ParallelEnv):
     def __init__(self, size=10, n_per_team=2, view_radius=3, max_steps=200,
                  n_boxes=0, n_walls=0, fixed_map=False, r_win=1.0, w_def=1.0, w_atk=1.0,
                  shaping_scale=0.5, shaping_decay="none", drop_cooldown=2,
-                 render_mode=None):
+                 render_mode=None, symmetric_map=True):
         self.size, self.n, self.r = size, n_per_team, view_radius
         self.max_steps = max_steps
         self.n_boxes, self.n_walls, self.fixed_map = n_boxes, n_walls, fixed_map
+        self.symmetric_map = symmetric_map  # False: mapas asimétricos (para evaluar generalización)
         self.r_win, self.w_def, self.w_atk = r_win, w_def, w_atk
         self.shaping_scale, self.shaping_decay = shaping_scale, shaping_decay
         self.drop_cooldown = drop_cooldown
@@ -196,7 +197,7 @@ class CTFParallelEnv(ParallelEnv):
         self.t = 0
         if self._map is None or not self.fixed_map:
             self._map = generate_map(self.size, self.np_random, self.n_boxes, self.n_walls,
-                                     bases=list(self.base.values()))
+                                     bases=list(self.base.values()), symmetric=self.symmetric_map)
         self.walls = self._map.copy()
         self._walls_pad = np.pad(self.walls.astype(np.float32), self.r, constant_values=1.0)
         self.dist = {tm: bfs_dist(self.walls, tuple(self.base[tm])) for tm in TEAMS}

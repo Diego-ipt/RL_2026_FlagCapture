@@ -1,4 +1,4 @@
-"""Generador de mapas con cajas y murallas, simétrico en espejo horizontal.
+"""Generador de mapas con cajas y murallas, simétrico en espejo horizontal (o asimétrico).
 
 Garantías (validadas, si no se reintenta):
 - todas las celdas libres forman una sola componente conexa (siempre hay camino
@@ -38,9 +38,11 @@ def _shapes(rng, n_boxes, n_walls):
     return out
 
 
-def generate_map(size, rng, n_boxes=2, n_walls=2, bases=None, max_tries=50):
-    """Devuelve una matriz bool de paredes. Los obstáculos se colocan en la mitad
-    izquierda (columnas 1..size//2-1) y se reflejan en la derecha."""
+def generate_map(size, rng, n_boxes=2, n_walls=2, bases=None, max_tries=50, symmetric=True):
+    """Devuelve una matriz bool de paredes. Con symmetric=True (por defecto) los obstáculos
+    se colocan en la mitad izquierda (columnas 1..size//2-1) y se reflejan en la derecha.
+    Con symmetric=False se colocan en cualquier columna interior (1..size-2) sin reflejar:
+    el mapa es distinto para cada equipo (solo para evaluar generalización)."""
     walls = np.zeros((size, size), bool)
     if n_boxes == 0 and n_walls == 0:
         return walls
@@ -50,6 +52,13 @@ def generate_map(size, rng, n_boxes=2, n_walls=2, bases=None, max_tries=50):
         walls[:] = False
         for shape in _shapes(rng, n_boxes, n_walls):
             r0 = int(rng.integers(0, size))
+            if not symmetric:
+                c0 = int(rng.integers(1, size - 1))
+                for dr, dc in shape:
+                    r, c = r0 + dr, c0 + dc
+                    if 0 <= r < size and 1 <= c < size - 1 and (r, c) not in prot:
+                        walls[r, c] = True
+                continue
             c0 = int(rng.integers(1, max(2, half)))
             for dr, dc in shape:
                 r, c = r0 + dr, c0 + dc
