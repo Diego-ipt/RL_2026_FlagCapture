@@ -48,7 +48,8 @@ class CTFParallelEnv(ParallelEnv):
     def __init__(self, size=10, n_per_team=2, view_radius=3, max_steps=200,
                  n_boxes=0, n_walls=0, fixed_map=False, r_win=1.0, w_def=1.0, w_atk=1.0,
                  shaping_scale=0.5, shaping_decay="none", drop_cooldown=2,
-                 render_mode=None):
+                 render_mode=None, *, map_type="procedural", symmetry=None,
+                 obstacle_density=None, map_file=None, map_data=None):
         if isinstance(size, bool) or not isinstance(size, Integral) or size < 2:
             raise ValueError("size debe ser un entero mayor o igual a 2")
         if isinstance(n_per_team, bool) or not isinstance(n_per_team, Integral) or not 1 <= n_per_team <= size:
@@ -64,6 +65,9 @@ class CTFParallelEnv(ParallelEnv):
         self.agents = []
         self._screen = None
         self._map = None
+        self.map_options = dict(map_type=map_type, symmetry=symmetry, obstacle_density=obstacle_density,
+                                map_file=map_file, map_data=map_data)
+        self.map_info = {}
         mid = size // 2
         # base/bandera de azul a la izquierda, rojo a la derecha
         self.base = {"blue": np.array([mid, 0]), "red": np.array([mid, size - 1])}
@@ -199,9 +203,10 @@ class CTFParallelEnv(ParallelEnv):
             self.np_random, _ = seeding.np_random(seed)
         self.agents = self.possible_agents[:]
         self.t = 0
-        if self._map is None or not self.fixed_map:
-            self._map = generate_map(self.size, self.np_random, self.n_boxes, self.n_walls,
-                                     bases=list(self.base.values()))
+        if self._map is None or not self.fixed_map or (options and options.get("regenerate_map")):
+            self._map, self.map_info = generate_map(
+                self.size, self.np_random, self.n_boxes, self.n_walls,
+                bases=list(self.base.values()), return_info=True, **self.map_options)
         self.walls = self._map.copy()
         self._walls_pad = np.pad(self.walls.astype(np.float32), self.r, constant_values=1.0)
         self.dist = {tm: bfs_dist(self.walls, tuple(self.base[tm])) for tm in TEAMS}
@@ -222,7 +227,8 @@ class CTFParallelEnv(ParallelEnv):
         self._refresh_paths()
         self._M = self._marker()
         self.ret = {tm: 0.0 for tm in TEAMS}  # retorno acumulado de la ronda (HUD/análisis)
-        return self._obs_all(), {a: {"action_mask": self.action_mask(a)} for a in self.agents}
+        return self._obs_all(), {a: {"action_mask": self.action_mask(a), **self.map_info}
+                                 for a in self.agents}
 
     def step(self, actions):
         self.t += 1
@@ -269,7 +275,8 @@ class CTFParallelEnv(ParallelEnv):
         rew = {a: r_team[self.team(a)] for a in self.agents}
         term = {a: done for a in self.agents}
         tr = {a: trunc for a in self.agents}
-        infos = {a: {"winner": winner, "action_mask": self.action_mask(a), **self.stats} for a in self.agents}
+        infos = {a: {"winner": winner, "action_mask": self.action_mask(a), **self.stats, **self.map_info}
+                 for a in self.agents}
         if done or trunc:
             self.agents = []
         return obs, rew, term, tr, infos

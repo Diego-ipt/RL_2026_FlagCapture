@@ -191,3 +191,42 @@ Política basada en **reglas fijas, sin aprendizaje**. A diferencia de MAPPO, ti
 **Movimiento:** los desplazamientos siguen el camino más corto calculado con BFS, evitando paredes y agentes. Con probabilidad `0.05` ejecuta una acción válida al azar para evitar bloqueos.
 
 **Implementación:** `src/ctf/mappo/heuristic.py` · uso: `python scripts/evaluate.py --a <run> --b heuristic`
+
+## Evaluación experimental y GIFs
+
+Desde la raíz en Linux, con tmux y la `.venv` del proyecto (incluye pandas y Pillow). La cola usa dos procesos CPU, un hilo por proceso, y los 18 checkpoints finales numerados del bloque 600 en `runs/`. No entrena. Antes de empezar, mantener el equipo despierto.
+
+```bash
+bash scripts/evaluation_queue.sh plan     # comprobar checkpoints y presupuesto sin jugar
+bash scripts/evaluation_queue.sh start    # iniciar en tmux, sesión ctf-evaluation
+bash scripts/evaluation_queue.sh status
+bash scripts/evaluation_queue.sh logs     # Ctrl+C sale del seguimiento
+bash scripts/evaluation_queue.sh stop     # solicitar pausa
+bash scripts/evaluation_queue.sh resume   # tras la pausa o al resolver un error
+```
+
+El directorio `runs/evaluation_final/` está excluido de Git. El manifiesto `experiment_config.json` fija las semillas, mapas, horizontes y hashes de modelos, configuraciones y código del juego. La cola rechaza cambios incompatibles al reanudar. En caso de error, consultar `queue.log` y esperar a que la sesión esté inactiva antes de reanudar. Se conserva cada pareja completa del archivo `.partial`, se descarta una pareja incompleta y se verifican los CSV terminados. Una pausa durante la consolidación deja que esta termine.
+
+La matriz cubre 2v2, 3v3 y 4v4 en los 13 escenarios de [evaluation_maps.yaml](configs/evaluation_maps.yaml). Se usan los siete tipos de cruce, semillas de entrenamiento 0, 1, 2 emparejadas entre algoritmos y una sola serie para cada cruce entre bots. Por combinación de mapa y tamaño de equipo hay 17 cruces. Cada uno usa 100 parejas de colores en M1 y 50 en los otros escenarios, desde la semilla de mapa 51.000.000. Son **71.400 partidas** en 39 CSV.
+
+El horizonte es de 150 pasos en 10×10 y 12×12 y de 200 en 16×16 y 18×18. El tiempo normalizado forma parte de la observación del actor. Comparar entre horizontes mezcla el efecto de tamaño y tiempo disponible. Para aislar el tamaño se puede ejecutar posteriormente el control opcional de 150 pasos en los mapas grandes, en otro directorio, y compararlo con las filas de 150 pasos de la matriz principal.
+
+```bash
+.venv/bin/python scripts/run_evaluation_experiments.py --maps M5 M6 M8 M9 open16 open18 --uniform-horizon --output runs/evaluation_control_150 --execute
+```
+
+### Resultados
+
+- `2v2/M1.csv` y equivalentes contienen cada partida desde la perspectiva de A. La clave de partida es `pair_id` junto a `side_a`. La columna `actions` guarda el prefijo a y un dígito por agente y paso, en orden de `possible_agents`.
+- `consolidated/evaluation_all.csv` reúne los 39 bloques tras validar parejas, semillas, roles, mapas, resultados y presupuesto. Cada partida aparece una vez.
+- `consolidated/summary_by_seed.csv` contiene una fila por mapa, tamaño de equipo, algoritmo, rival y réplica. Se muestran las dos perspectivas salvo en Random contra Random. Para un bot que enfrenta a MAPPO, la réplica identifica la semilla del rival entrenado. Los cruces de bots usan `bots`. Los contadores de movimientos y BFS son del entorno completo.
+- `summary_by_map.csv` y `summary_by_color.csv` en la misma carpeta promedian las réplicas y muestran desviación muestral del score y la tasa de victorias cuando hay varias réplicas. `summary_by_team.csv` pondera los mapas por igual dentro de cada horizonte y réplica. El score vale 1 por victoria, 0,5 por empate y 0 por derrota.
+- `gifs/gif_index.csv` enlaza cada GIF con la fila original y el criterio de selección. Se seleccionan tres partidas de propio contra RLlib por bloque, priorizando una por resultado con duración central y completando los huecos con ejemplos de pases, quites o congestión. M1 añade una por cada cruce con bots y equipo. Son 135 GIFs ilustrativos. La reproducción verifica las acciones, paredes, spawns, duración, ganador y eventos antes de publicar cada GIF.
+
+La cola consolida y genera la galería automáticamente. Para repetir operaciones por separado con la cola inactiva o reproducir la partida número 42 del CSV consolidado (se cuenta desde 1, sin la cabecera):
+
+```bash
+.venv/bin/python scripts/summarize_evaluation.py
+.venv/bin/python scripts/replay_evaluation.py --gallery
+.venv/bin/python scripts/replay_evaluation.py --row 42 --fps 8
+```

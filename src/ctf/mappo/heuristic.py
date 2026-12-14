@@ -4,8 +4,8 @@ A diferencia de MAPPO, lee el estado completo del entorno (posiciones, banderas,
 paredes): es un rival "con trampa" de información, pensado como referencia fuerte.
 
 Roles fijos por ID (en 1v1 el único agente hace de atacante):
-  - Atacante (ID 0): va por la bandera rival y la lleva a su base.
-  - Defensor (ID 1): espera frente a su base y persigue a los rivales que entran a su mitad.
+  - Los primeros ceil(n/2) atacan y llevan la bandera rival a su base.
+  - Los demás cubren puestos distintos e interceptan intrusos.
 
 Reglas, en orden de prioridad, para cada agente:
   1. Si lleva la bandera rival -> camino más corto a su base.
@@ -39,7 +39,7 @@ class HeuristicPolicy:
         """Acción (egocéntrica) para dar un paso por el camino más corto hacia `goal`."""
         tm = env.team(a)
         start, goal = tuple(env.pos[a]), tuple(int(x) for x in goal)
-        if start == goal:
+        if start == goal and mask[0]:
             return 0
         # primero esquivando a los demás agentes; si no hay camino, solo paredes
         path = bfs_path(env.walls, start, goal, env._blocking(exclude=a)) \
@@ -58,7 +58,7 @@ class HeuristicPolicy:
             d = abs(q[0] - goal[0]) + abs(q[1] - goal[1])
             if best_d is None or d < best_d:
                 best, best_d = ego, d
-        return best if best is not None else 0
+        return best if best is not None else int(np.flatnonzero(mask)[0])
 
     @staticmethod
     def _nearest(env, agents, target):
@@ -80,7 +80,8 @@ class HeuristicPolicy:
         tm, en = env.team(a), env.enemy(env.team(a))
         mates = [b for b in env.agents if env.team(b) == tm]
         rivals = [b for b in env.agents if env.team(b) == en]
-        attacker = int(a.split("_")[1]) == 0 or len(mates) == 1
+        n_attackers = (len(mates) + 1) // 2
+        index = int(a.split("_")[1])
 
         # 1. llevo la bandera rival: a casa
         if env.carrying(a):
@@ -90,35 +91,53 @@ class HeuristicPolicy:
             return STRIP
         # 3. un rival lleva mi bandera: el más cercano lo persigue
         carrier = env.holder[tm]
+        responder = None
         if carrier is not None:
             free = [b for b in mates if not env.carrying(b)]
-            if free and self._nearest(env, free, env.pos[carrier]) == a:
+            responder = self._nearest(env, free, env.pos[carrier])
+            if responder == a:
                 return self._step_towards(env, a, env.pos[carrier], mask)
         # 4. mi bandera está en el suelo: el más cercano la devuelve
         if env.flag_status(tm) == 2:
             free = [b for b in mates if not env.carrying(b)]
-            if free and self._nearest(env, free, env.flag[tm]) == a:
+            responder = self._nearest(env, free, env.flag[tm])
+            if responder == a:
                 return self._step_towards(env, a, env.flag[tm], mask)
         # 5. roles
-        if attacker:
+        if index < n_attackers:
             if env.holder[en] is not None:  # un compañero ya lleva la bandera: escoltarlo a casa
                 return self._step_towards(env, a, env.base[tm], mask)
             return self._step_towards(env, a, env.flag[en], mask)
         intruders = [b for b in rivals if env.in_half(tm, env.pos[b])]
-        if intruders:
-            target = self._nearest(env, intruders, env.base[tm])
+        defenders = [b for b in mates[n_attackers:] if b != responder and not env.carrying(b)]
+        if len(mates) >= 4 and carrier in intruders:
+            intruders.remove(carrier)
+        intruders.sort(key=lambda b: np.abs(env.pos[b] - env.base[tm]).sum())
+        rank = defenders.index(a)
+        if rank < len(intruders):
+            target = intruders[rank]
             return self._step_towards(env, a, env.pos[target], mask)
-        return self._step_towards(env, a, self._guard_post(env, tm), mask)
+        return self._step_towards(env, a, self._guard_post(env, tm, index - n_attackers), mask)
 
     @staticmethod
-    def _guard_post(env, tm):
-        """Celda libre frente a la base propia (2 columnas hacia el centro)."""
+    def _guard_post(env, tm, index=0):
+        """Priorizar el puesto clásico y repartir el resto por la mitad propia."""
         r, c = env.base[tm]
-        dc = 2 if tm == "blue" else -2
-        for off in (0, 1, -1, 2, -2):
-            cell = (int(np.clip(r + off, 0, env.size - 1)), int(c + dc))
-            if not env.walls[cell]:
-                return np.array(cell)
+        direction = 1 if tm == "blue" else -1
+        columns = sorted(range(env.size // 2), key=lambda d: abs(d - 2))
+        rows = sorted(range(env.size), key=lambda y: (abs(y - r), -y))
+        if env.n == 2 and env.size >= 6:
+            # En 2v2, si las cinco celdas clásicas están ocupadas por muros,
+            # el defensor vuelve a la base, como en la referencia original.
+            columns, rows = [2], rows[:5]
+        for depth in columns:
+            for row in rows:
+                cell = (row, c + direction * depth)
+                if env.walls[cell] or (row == r and depth == 0):
+                    continue
+                if index == 0:
+                    return np.array(cell)
+                index -= 1
         return env.base[tm]
 
 

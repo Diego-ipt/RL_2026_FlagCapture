@@ -9,4 +9,5 @@ pandas
 tensorboard
 pytest
 imageio
+Pillow>=10
 ray[rllib]
