@@ -1,0 +1,25 @@
+{
+  "algorithm": "rllib",
+  "python": "3.12.3",
+  "ray": "2.59.0",
+  "torch": "2.14.1+cpu",
+  "numpy": "2.4.6",
+  "device": "cpu",
+  "seed": 0,
+  "torch_threads": 1,
+  "sec_init": 4.83046213601483,
+  "adam_eps": 1e-05,
+  "ppo": {
+    "lr": 0.0005,
+    "gamma": 0.99,
+    "lambda_": 0.95,
+    "clip_param": 0.2,
+    "entropy_coeff": 0.01,
+    "vf_loss_coeff": 1.0,
+    "vf_clip_param": 10.0,
+    "grad_clip": 10.0,
+    "grad_clip_by": "global_norm",
+    "use_kl_loss": false,
+    "num_epochs": 5
+  }
+}

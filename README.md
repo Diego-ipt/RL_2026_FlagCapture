@@ -85,6 +85,41 @@ docker compose run --rm ctf python scripts/plot.py --runs sp2_2v2_walls --keys w
 
 Para ver una ventana en vivo, corre `scripts/watch.py --human` fuera de Docker (requiere `pygame-ce`, `gymnasium`, `pettingzoo`, `numpy`, `torch` y `PYTHONPATH=src`).
 
+## Experimentos del MAPPO propio en Ubuntu
+
+Desde la raíz del repositorio, prepara un entorno con Python 3.12 y el paquete `python3.12-venv` de Ubuntu. Las versiones siguientes son las usadas en la validación.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install 'torch==2.14.1+cpu' --index-url https://download.pytorch.org/whl/cpu
+python -m pip install 'numpy==2.4.6' 'gymnasium==1.2.2' 'pettingzoo==1.27.0' 'PyYAML==6.0.3' 'pytest==9.1.1'
+PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/ -q
+```
+
+La [matriz de experimentos](configs/propio_experiments.yaml) aplica overrides a la [configuración corregida](configs/selfplay_2v2_walls_fix.yaml). Cada combinación de equipo (2v2, 3v3 y 4v4) y semilla (0, 1 y 2) usa un tablero simétrico procedural de 10×10 que se regenera por episodio, radio 3 y máximo de 150 pasos. Cada color aprende en self-play. La liga incluye Random y snapshots cada 10 iteraciones, con selección uniforme. El shaping parte de `beta0=0.5` y llega a cero en la iteración 500 con el presupuesto de referencia.
+
+```bash
+# Benchmark corto, 10 iteraciones por tamaño con semilla 42 y resultados separados.
+python scripts/run_experiments.py benchmark
+
+# Mostrar los nueve comandos de referencia sin entrenar.
+python scripts/run_experiments.py train --dry-run
+
+# Ejecutar las seis réplicas prioritarias una vez decidido el presupuesto común.
+python scripts/run_experiments.py train --teams 2 3 --budget 600 --execute
+
+# Reanudar hasta el mismo objetivo, saltar los completos e iniciar los pendientes.
+python scripts/run_experiments.py train --teams 2 3 --budget 600 --execute --resume
+
+# Ejecutar 4v4 por separado, con el presupuesto común.
+python scripts/run_experiments.py train --teams 4 --budget 600 --execute
+```
+
+El lanzador usa un hilo de CPU por defecto y ejecuta un run a la vez. Acepta `--seeds 0 1 2`, `--results-root`, `--threads` y `--time-limit-minutes` para dejar de iniciar runs al cumplir el tiempo indicado. Los presets definitivos son 600/500, 400/333 y 300/250 iteraciones de presupuesto/annealing. Fija el presupuesto antes de iniciar un run y conserva el mismo comando al reanudar. En el CLI de bajo nivel, `--iterations` añade iteraciones y `--target-iterations` fija el total.
+
+Cada run guarda `config.json`, `metadata.json`, `train.log`, `metrics.csv`, `index.json` y `ckpt/` en `runs/<run>/`. Los benchmarks van a `runs/benchmarks/<run>/`. Los checkpoints se publican cada 25 iteraciones y al final. Reanudar conserva actores, críticos, optimizadores, ValueNorm, liga, RNG y contadores, y reinicia los episodios que estaban en curso. Por eso la trayectoria tras la pausa puede diferir de una corrida continua. Las filas de CSV posteriores al checkpoint se vuelven a generar. Si la interrupción ocurre antes del primer checkpoint, usa un nombre o una ruta nueva para repetir desde cero y conservar los artefactos del intento anterior.
+
 ## Apéndice: decisiones de diseño
 
 Decisiones tomadas durante el desarrollo, con su motivo. Las marcadas **(equipo)** fueron definidas por los autores del proyecto; las marcadas **(técnica)** se tomaron al implementar para que esas reglas funcionaran.

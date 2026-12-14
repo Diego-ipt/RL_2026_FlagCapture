@@ -1,0 +1,19 @@
+{
+  "algorithm": "propio",
+  "seed": 1,
+  "n_per_team": 4,
+  "budget_iterations": 600,
+  "budget_env_steps": 1228800,
+  "device": "cpu",
+  "torch_threads": 1,
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "dependencies": {
+    "torch": "2.14.1+cpu",
+    "numpy": "2.4.6",
+    "gymnasium": "1.2.2",
+    "pettingzoo": "1.27.0",
+    "PyYAML": "6.0.3"
+  },
+  "sec_init": 0.9258312099991599
+}

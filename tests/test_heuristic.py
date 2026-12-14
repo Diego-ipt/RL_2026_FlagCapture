@@ -1,5 +1,5 @@
-"""El bot heurístico solo elige acciones válidas y le gana con holgura a Random."""
-import numpy as np
+"""Partidas de validación del heurístico actual contra Random."""
+import pytest
 
 from ctf.env import CTFParallelEnv
 from ctf.mappo.heuristic import HeuristicPolicy
@@ -18,13 +18,19 @@ def _play(env, blue, red, seed):
     return info["blue_0"]["winner"]
 
 
-def test_heuristic_beats_random_both_sides():
-    env = CTFParallelEnv(size=10, n_per_team=2, max_steps=150, n_boxes=2, n_walls=2)
+@pytest.mark.parametrize("n", (2, 3, 4))
+def test_heuristic_vs_random_both_sides(n):
+    env = CTFParallelEnv(size=10, n_per_team=n, max_steps=150, n_boxes=2, n_walls=2)
     h, r = HeuristicPolicy(0), RandomPolicy(1)
-    wins = 0
-    for k in range(40):
-        if k % 2 == 0:
-            wins += _play(env, h, r, k) == "blue"
-        else:
-            wins += _play(env, r, h, k) == "red"
-    assert wins / 40 >= 0.8, wins
+    results = {"blue": [], "red": []}
+    for k in range(100):
+        side = "blue" if k % 2 == 0 else "red"
+        blue, red = (h, r) if side == "blue" else (r, h)
+        results[side].append(_play(env, blue, red, k))
+    if n == 2:
+        # Mantener el criterio original sobre las primeras 40 partidas.
+        assert sum(winner == side for side, winners in results.items() for winner in winners[:20]) >= 32
+    for side, winners in results.items():
+        wins = winners.count(side)
+        draws = winners.count(None)
+        print(f"{n}v{n} heurístico {side}: {wins}/{draws}/{len(winners) - wins - draws} V/E/D")

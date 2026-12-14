@@ -26,6 +26,7 @@ Reglas (v3):
 from __future__ import annotations
 
 import functools
+from numbers import Integral
 
 import numpy as np
 from gymnasium.spaces import Box, Discrete
@@ -48,6 +49,10 @@ class CTFParallelEnv(ParallelEnv):
                  n_boxes=0, n_walls=0, fixed_map=False, r_win=1.0, w_def=1.0, w_atk=1.0,
                  shaping_scale=0.5, shaping_decay="none", drop_cooldown=2,
                  render_mode=None):
+        if isinstance(size, bool) or not isinstance(size, Integral) or size < 2:
+            raise ValueError("size debe ser un entero mayor o igual a 2")
+        if isinstance(n_per_team, bool) or not isinstance(n_per_team, Integral) or not 1 <= n_per_team <= size:
+            raise ValueError("n_per_team debe ser un entero entre 1 y size")
         self.size, self.n, self.r = size, n_per_team, view_radius
         self.max_steps = max_steps
         self.n_boxes, self.n_walls, self.fixed_map = n_boxes, n_walls, fixed_map

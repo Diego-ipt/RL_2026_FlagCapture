@@ -1,0 +1,31 @@
+{
+  "run_name": "rllib_2v2_s1",
+  "seed": 1,
+  "batch_size": 2048,
+  "ppo_epochs": 5,
+  "lr": 0.0005,
+  "entropy_coeff": 0.01,
+  "fragment_length": 128,
+  "runners": 4,
+  "p_past": 0.3,
+  "pool_size": 20,
+  "snapshot_steps": 20480,
+  "save_every": 25,
+  "beta0": 0.5,
+  "anneal_steps": 1024000,
+  "env": {
+    "size": 10,
+    "n_per_team": 2,
+    "view_radius": 3,
+    "max_steps": 150,
+    "n_boxes": 2,
+    "n_walls": 2,
+    "fixed_map": false,
+    "r_win": 1.0,
+    "w_def": 1.0,
+    "w_atk": 1.0,
+    "drop_cooldown": 2,
+    "shaping_scale": 0.5,
+    "shaping_decay": "none"
+  }
+}

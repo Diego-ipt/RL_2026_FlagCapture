@@ -10,7 +10,10 @@ Modos (`opponent` en la config):
 from __future__ import annotations
 
 import copy
+import json
+import platform
 import time
+from importlib.metadata import version
 
 import numpy as np
 import torch
@@ -33,6 +36,7 @@ DEFAULTS = dict(
     env=dict(size=8, n_per_team=1, view_radius=3, max_steps=100, n_boxes=0, n_walls=0,
              fixed_map=False, r_win=1.0, w_def=1.0, w_atk=1.0, drop_cooldown=2),
 )
+UPDATE_METRICS = ("actor_loss", "critic_loss", "entropy", "approx_kl", "clip_frac", "grad_norm")
 
 
 def full_config(cfg):
@@ -109,7 +113,7 @@ class TeamLearner:
         adv = (adv - adv.mean()) / (adv.std() + 1e-8)
         N = obs.shape[0]
         mb = max(1, N // c["minibatches"])
-        stats = {k: [] for k in ("actor_loss", "critic_loss", "entropy", "approx_kl", "clip_frac")}
+        stats = {k: [] for k in UPDATE_METRICS}
         for _ in range(c["ppo_epochs"]):
             perm = torch.randperm(N)
             for s in range(0, N, mb):
@@ -126,7 +130,7 @@ class TeamLearner:
                 loss = pl + c["vf_coef"] * vl - c["ent_coef"] * ent
                 self.opt.zero_grad()
                 loss.backward()
-                torch.nn.utils.clip_grad_norm_(self.params, c["max_grad_norm"])
+                grad_norm = torch.nn.utils.clip_grad_norm_(self.params, c["max_grad_norm"], error_if_nonfinite=True)
                 self.opt.step()
                 with torch.no_grad():
                     stats["actor_loss"].append(pl.item())
@@ -134,11 +138,13 @@ class TeamLearner:
                     stats["entropy"].append(ent.item())
                     stats["approx_kl"].append((old_logp[idx] - logp).mean().item())
                     stats["clip_frac"].append(((ratio - 1).abs() > c["clip"]).float().mean().item())
+                    stats["grad_norm"].append(grad_norm.item())
         return {f"{k}_{self.team}": float(np.mean(v)) for k, v in stats.items()}
 
 
 class MAPPOTrainer:
     def __init__(self, cfg: dict, root="runs"):
+        started = time.perf_counter()
         self.cfg = cfg = full_config(cfg)
         torch.manual_seed(cfg["seed"])
         np.random.seed(cfg["seed"])
@@ -161,18 +167,28 @@ class MAPPOTrainer:
         for t in TEAMS:
             self.league[t].add("random", self.random_opp)
         self.store = RunStore(cfg["run_name"], root)
-        self.store.save_config(cfg)
+        self._needs_resume = self.store.config_path.exists()
         self.epoch, self.steps = 0, 0
+        self.trainable_steps = dict.fromkeys(TEAMS, 0)
+        self.train_seconds = 0.0
         self._ids = np.eye(self.n, dtype=np.float32)
         E = cfg["n_envs"]
         self._ep_len = np.zeros(E, int)
         self.ctrl = [None] * E  # por entorno: {equipo: ("learner"|nombre, política o None)}
-        self._obs, self._mask = [], []
+        self._obs, self._mask = [None] * E, [None] * E
         for i, env in enumerate(self.envs):
-            o, inf = env.reset(seed=cfg["seed"] * 1000 + i)
-            self._obs.append(o)
-            self._mask.append({a: inf[a]["action_mask"] for a in o})
-            self._assign(i)
+            self._reset_episode(i, seed=cfg["seed"] * 1000 + i)
+        if not self._needs_resume:
+            self.store.save_config(cfg)
+            self.store.save_metadata({
+                "algorithm": "propio", "seed": cfg["seed"], "n_per_team": self.n,
+                "budget_iterations": cfg["iterations"],
+                "budget_env_steps": cfg["iterations"] * cfg["n_envs"] * cfg["T"],
+                "device": "cpu", "torch_threads": torch.get_num_threads(),
+                "python": platform.python_version(), "platform": platform.platform(),
+                "dependencies": {pkg: version(pkg) for pkg in ("torch", "numpy", "gymnasium", "pettingzoo", "PyYAML")},
+                "sec_init": time.perf_counter() - started,
+            })
 
     # ---- utilidades ----
     def _models(self):
@@ -188,16 +204,77 @@ class MAPPOTrainer:
         return out
 
     def resume(self, which="latest"):
-        self.epoch, self.steps = self.store.restore(self._models(), self._optims(), which)
-        if self.selfplay:  # reconstruye las ligas con los checkpoints guardados
-            for ck in self.store.list():
-                if ck["epoch"] > self.epoch:
-                    continue
-                blob = self.store.load(ck["epoch"])
-                for t in TEAMS:
-                    a = build_actor(self.cfg)
-                    a.load_state_dict(blob["models"][f"actor_{t}"])
-                    self.league[t].add(f"ep{ck['epoch']}", ActorPolicy(a, stochastic=True))
+        if self.store.config_path.exists():
+            previous = full_config(json.loads(self.store.config_path.read_text()))
+            changed = sorted(key for key in self.cfg.keys() | previous.keys()
+                             if self.cfg.get(key) != previous.get(key))
+            if changed:
+                raise ValueError(f"La configuración del checkpoint difiere en: {', '.join(changed)}")
+        blob = self.store.load(which)
+        self.store.restore_models(blob, self._models(), self._optims())
+        self.epoch, self.steps = blob["epoch"], blob["steps"]
+        for league in self.league.values():
+            league.members.clear()
+            league.add("random", self.random_opp)
+        state = blob.get("state")
+        if state is not None:
+            self.trainable_steps = dict(state["trainable_steps"])
+            self.train_seconds = state["train_seconds"]
+            self.rng.bit_generator.state = state["league_rng"]
+            self.random_opp.rng.bit_generator.state = state["random_rng"]
+            for i, rng_state in enumerate(state["env_rng"]):
+                self.envs[i].np_random.bit_generator.state = rng_state
+            for t, members in state["league"].items():
+                for member in members:
+                    if member["name"] != "random":
+                        self._add_restored_snapshot(t, member["name"], member["actor"])
+                    self.league[t].members[-1]["wr"] = member["wr"]
+            torch.set_rng_state(state["torch_rng"])
+            name, keys, pos, has_gauss, cached_gaussian = state["numpy_rng"]
+            np.random.set_state((name, np.asarray(keys, dtype=np.uint32), pos, has_gauss, cached_gaussian))
+        else:
+            # Un checkpoint antiguo solo permite estimar los miembros de la liga.
+            self.trainable_steps = dict.fromkeys(TEAMS, None)
+            self.train_seconds = None
+            if self.selfplay:
+                for ck in self.store.list():
+                    if ck["epoch"] <= self.epoch:
+                        old = self.store.load(ck["epoch"])
+                        for t in TEAMS:
+                            self._add_restored_snapshot(t, f"ep{ck['epoch']}", old["models"][f"actor_{t}"])
+            self.store.message("Checkpoint antiguo: liga aproximada y contadores históricos ausentes.")
+        for i in range(len(self.envs)):
+            self._reset_episode(i)
+        self.store.reconcile(blob, which, fields=self._metrics(0.0, (), {}, 0.0, 0.0, 0.0))
+        self._needs_resume = False
+        self.store.message(f"Reanudación en epoch={self.epoch}, env_steps={self.steps}. Episodios reiniciados.")
+
+    def _add_restored_snapshot(self, team, name, weights):
+        actor = copy.deepcopy(self.learners[team].actor).requires_grad_(False).eval()
+        actor.load_state_dict(weights)
+        self.league[team].add(name, ActorPolicy(actor, stochastic=True))
+
+    def _checkpoint_state(self):
+        name, keys, pos, has_gauss, cached_gaussian = np.random.get_state()
+        return dict(
+            trainable_steps=self.trainable_steps, train_seconds=self.train_seconds,
+            league_rng=self.rng.bit_generator.state, random_rng=self.random_opp.rng.bit_generator.state,
+            env_rng=[env.np_random.bit_generator.state for env in self.envs],
+            torch_rng=torch.get_rng_state(), numpy_rng=(name, keys.tolist(), pos, has_gauss, cached_gaussian),
+            league={
+                t: [dict(name=m["name"], wr=m["wr"],
+                         actor=None if m["name"] == "random" else m["policy"].actor.state_dict())
+                    for m in league.members]
+                for t, league in self.league.items()
+            },
+        )
+
+    def _reset_episode(self, i, seed=None):
+        obs, info = self.envs[i].reset(seed=seed)
+        self._ep_len[i] = 0
+        self._obs[i] = obs
+        self._mask[i] = {a: info[a]["action_mask"] for a in obs}
+        self._assign(i)
 
     def _agents(self, team):
         return [f"{team}_{k}" for k in range(self.n)]
@@ -216,8 +293,7 @@ class MAPPOTrainer:
 
     def _snapshot(self):
         for t, L in self.learners.items():
-            a = copy.deepcopy(L.actor)
-            a.eval()
+            a = copy.deepcopy(L.actor).requires_grad_(False).eval()
             self.league[t].add(f"ep{self.epoch}", ActorPolicy(a, stochastic=True))
 
     def _state(self, env, team):
@@ -275,11 +351,10 @@ class MAPPOTrainer:
                     episodes.append(dict(ctrl=ctrl, winner=w, len=self._ep_len[i],
                                          ret_blue=env.ret["blue"], ret_red=env.ret["red"],
                                          info=info["blue_0"]))
-                    self._ep_len[i] = 0
-                    nobs, info = env.reset()
-                    self._assign(i)
-                self._obs[i] = nobs
-                self._mask[i] = {a: info[a]["action_mask"] for a in nobs}
+                    self._reset_episode(i)
+                else:
+                    self._obs[i] = nobs
+                    self._mask[i] = {a: info[a]["action_mask"] for a in nobs}
             for t in self.learners:
                 obs, state, amask, act, logp, val, valid = step_data[t]
                 bufs[t].add(obs, state, amask, act, logp, val, rew[t], done, valid)
@@ -323,6 +398,10 @@ class MAPPOTrainer:
                              if e["ctrl"].get("red") == "learner" and e["ctrl"].get("blue") != "learner"),
             ep_len=mean(e["len"] for e in eps),
             ret_blue=mean(e["ret_blue"] for e in eps),
+            ret_red=mean(e["ret_red"] for e in eps),
+            episodes_both=len(live),
+            episodes_blue_only=sum(e["ctrl"]["blue"] == "learner" and e["ctrl"]["red"] != "learner" for e in eps),
+            episodes_red_only=sum(e["ctrl"]["red"] == "learner" and e["ctrl"]["blue"] != "learner" for e in eps),
             # suma cero: lo que gana un equipo lo pierde el otro (debe ser 0)
             zero_sum_err=mean(abs(e["ret_blue"] + e["ret_red"]) for e in eps),
         )
@@ -333,30 +412,48 @@ class MAPPOTrainer:
             row[k] = mean(e["info"][k] for e in eps)
         return row
 
+    def _metrics(self, beta, episodes, update_stats, sec_collect, sec_update, sec):
+        updates = {f"{k}_{t}": float("nan") for t in TEAMS for k in UPDATE_METRICS}
+        updates.update(update_stats)
+        return dict(
+            algorithm="propio", seed=self.cfg["seed"], n_per_team=self.n, epoch=self.epoch,
+            env_steps=self.steps, agent_steps=self.steps * 2 * self.n,
+            trainable_steps_blue=self.trainable_steps["blue"], trainable_steps_red=self.trainable_steps["red"],
+            beta=beta, episodes=len(episodes), **self._summary(episodes), **updates,
+            sec=sec, sec_collect=sec_collect, sec_update=sec_update, sec_train_total=self.train_seconds,
+            env_steps_per_sec=self.cfg["T"] * len(self.envs) / sec if sec else float("nan"),
+        )
+
     def train(self, iterations=None):
+        if self._needs_resume:
+            raise ValueError("El run ya existe. Reanúdalo antes de entrenar.")
         c = self.cfg
-        end = self.epoch + (iterations or c["iterations"])
+        end = self.epoch + (c["iterations"] if iterations is None else iterations)
         while self.epoch < end:
-            t0 = time.time()
+            t0 = time.perf_counter()
             beta = self.beta()
             for env in self.envs:
                 env.set_shaping_scale(beta)
             data, eps = self.collect()
-            t_col = time.time() - t0
+            t_update = time.perf_counter()
             st = {}
             for t, L in self.learners.items():
                 st.update(L.update(*data[t]))
+                if self.trainable_steps[t] is not None:
+                    self.trainable_steps[t] += int(data[t][0].valid.sum())
+            t_after_update = time.perf_counter()
             self.epoch += 1
             if self.selfplay and self.epoch % c["snapshot_every"] == 0:
                 self._snapshot()
-            row = dict(epoch=self.epoch, env_steps=self.steps, episodes=len(eps), beta=beta,
-                       **self._summary(eps), **st,
-                       sec=round(time.time() - t0, 2), sec_collect=round(t_col, 2))
+            sec = time.perf_counter() - t0
+            if self.train_seconds is not None:
+                self.train_seconds += sec
+            row = self._metrics(beta, eps, st, t_update - t0, t_after_update - t_update, sec)
             self.store.log(**row)
-            print(" ".join(f"{k}={v:.3f}" if isinstance(v, float) else f"{k}={v}" for k, v in row.items()),
-                  flush=True)
+            self.store.message(" ".join(f"{k}={v:.3f}" if isinstance(v, float) else f"{k}={v}" for k, v in row.items()))
             if self.epoch % c["save_every"] == 0 or self.epoch == end:
                 self.store.save(self.epoch, self.steps, self._models(), self._optims(),
                                 {"win_blue": row["win_blue"], "win_red": row["win_red"],
                                  "league": {t: {m["name"]: round(m["wr"], 3) for m in L.members}
-                                            for t, L in self.league.items()}})
+                                            for t, L in self.league.items()}},
+                                state=self._checkpoint_state())

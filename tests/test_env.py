@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from pettingzoo.test import parallel_api_test
 
 from ctf.env import PASS, STAY, STRIP, TEAMS, CTFParallelEnv
@@ -7,14 +8,80 @@ from ctf.paths import bfs_dist, bfs_path, connected
 
 N, S, E, W = 1, 2, 3, 4  # mover (en la vista del azul)
 RED_W = 3   # el rojo ve el mapa espejado: su "este" es el oeste del mundo
+TEAM_SIZES = (2, 3, 4)
+BOARD_SIZES = (10, 12, 16)
+M1 = dict(size=10, n_boxes=2, n_walls=2, max_steps=150)
 
 
 def test_api():
     parallel_api_test(CTFParallelEnv(), num_cycles=300)
 
 
-def test_api_walls_episode_decay():
-    parallel_api_test(CTFParallelEnv(n_boxes=2, n_walls=2, shaping_decay="episode"), num_cycles=300)
+@pytest.mark.parametrize("n", TEAM_SIZES)
+@pytest.mark.parametrize("size", BOARD_SIZES)
+def test_api_walls_episode_decay(n, size):
+    env = CTFParallelEnv(**{**M1, "size": size}, n_per_team=n, shaping_decay="episode")
+    parallel_api_test(env, num_cycles=300)
+
+
+@pytest.mark.parametrize(
+    ("size", "n", "invalid_parameter"),
+    [(0, 1, "size"), (1, 1, "size"), (10.0, 2, "size"), (True, 1, "size"),
+     (10, 0, "n_per_team"), (10, -1, "n_per_team"), (10, 11, "n_per_team"),
+     (10, 2.5, "n_per_team"), (10, True, "n_per_team")],
+)
+def test_invalid_board_or_team_size(size, n, invalid_parameter):
+    with pytest.raises(ValueError, match=invalid_parameter):
+        CTFParallelEnv(size=size, n_per_team=n)
+
+
+def test_team_can_fill_spawn_column():
+    env = CTFParallelEnv(size=2, n_per_team=2)
+    env.reset(seed=0)
+    for team in TEAMS:
+        assert len({tuple(env.pos[a]) for a in env.agents if env.team(a) == team}) == env.size
+
+
+@pytest.mark.parametrize("n", TEAM_SIZES)
+@pytest.mark.parametrize("size", BOARD_SIZES)
+def test_map_spawns_observations_and_action_masks(n, size):
+    env = CTFParallelEnv(**{**M1, "size": size}, n_per_team=n)
+    agents = [f"{team}_{i}" for team in TEAMS for i in range(n)]
+    assert env.possible_agents == agents
+    empty_maps = 0
+    for seed in range(100):
+        obs, infos = env.reset(seed=seed)
+        assert env.agents == agents
+        assert env.walls.shape == (size, size)
+        assert connected(env.walls)
+        assert np.array_equal(env.walls, env.walls[:, ::-1])
+        assert not any(env.walls[p] for p in protected_cells(size, env.base.values()))
+        empty_maps += not env.walls.any()
+        assert len({tuple(env.pos[a]) for a in agents}) == 2 * n
+        for a in agents:
+            row, col = env.pos[a]
+            assert 0 <= row < size
+            assert col == (0 if env.team(a) == "blue" else size - 1)
+            assert not env.walls[row, col]
+        assert_paths_open_or_being_cleared(env, seed)
+
+        for step in range(2):
+            assert set(obs) == set(infos) == set(agents)
+            actions = {}
+            for a in agents:
+                assert obs[a].shape == (359 + n,)
+                assert obs[a].dtype == np.float32
+                assert env.observation_space(a).contains(obs[a])
+                assert env.action_space(a).n == 7
+                mask = infos[a]["action_mask"]
+                assert mask.shape == (7,) and mask.dtype == np.bool_ and mask.any()
+                np.testing.assert_array_equal(mask, env.action_mask(a))
+                actions[a] = int(np.flatnonzero(mask)[-1])
+                assert env.action_space(a).contains(actions[a])
+            if step == 0:
+                obs, _, _, _, infos = env.step(actions)
+    print(f"{n}v{n}, {size}×{size}: {empty_maps}/100 mapas abiertos por fallback")
+    assert empty_maps == 0
 
 
 def make(n=1, size=8, **kw):
@@ -52,6 +119,14 @@ def stay(env, **acts):
 def path_exists(env, e):
     start, goal = env._endpoints(e)
     return bfs_path(env.walls, start, goal, env._blocking()) is not None
+
+
+def assert_paths_open_or_being_cleared(env, seed):
+    for team in TEAMS:
+        virtual_path = env.virtual.get(team, ())
+        assert path_exists(env, team) or any(
+            tuple(env.pos[a]) in virtual_path for a in env.forced
+        ), (seed, env.t, team)
 
 
 # ---------- reglas básicas ----------
@@ -100,6 +175,20 @@ def test_strip_needs_adjacency():
     assert env.holder["red"] == "blue_0"
 
 
+@pytest.mark.parametrize("n", TEAM_SIZES)
+def test_drop_cooldown_expires(n):
+    env = make(n=n, size=M1["size"])
+    place(env, blue_0=(2, 6), red_0=(2, 7))
+    give(env, "blue_0", "red")
+    assert env.action_mask("red_0")[STRIP]
+    env.step(stay(env, red_0=STRIP))
+    assert env.holder["red"] is None and env.cooldown["blue_0"] == 2
+    env.step(stay(env))
+    assert env.holder["red"] is None and env.cooldown["blue_0"] == 1
+    env.step(stay(env))
+    assert env.holder["red"] == "blue_0" and env.cooldown["blue_0"] == 0
+
+
 def test_owner_returns_dropped_flag_sharing_the_cell():
     env = make()
     # la bandera roja cae donde está el portador azul (en cooldown); el rojo la pisa
@@ -119,13 +208,25 @@ def test_rival_touching_ground_flag_picks_it_up():
     assert env.holder["red"] == "blue_0"
 
 
-def test_pass_to_adjacent_ally():
-    env = make(n=2)
-    place(env, walls=np.zeros((8, 8), bool), blue_0=(2, 4), blue_1=(2, 3), red_0=(7, 7), red_1=(0, 7))
-    give(env, "blue_0", "red")
-    assert env.action_mask("blue_0")[PASS]
-    env.step(stay(env, blue_0=PASS))
-    assert env.holder["red"] == "blue_1" and (env.flag["red"] == (2, 3)).all()
+@pytest.mark.parametrize("n", TEAM_SIZES)
+@pytest.mark.parametrize("team", TEAMS)
+def test_pass_to_adjacent_ally(n, team):
+    env = make(n=n, size=M1["size"])
+    enemy = env.enemy(team)
+    positions = [(2, 4), (2, 3), (1, 4), (3, 4)]
+    if team == "red":
+        positions = [(row, env.size - 1 - col) for row, col in positions]
+    place(env, **{f"{team}_{i}": pos for i, pos in enumerate(positions[:n])})
+    carrier, receiver = f"{team}_0", f"{team}_1"
+    give(env, carrier, enemy)
+    assert env.action_mask(carrier)[PASS]
+    assert not env.action_mask(receiver)[PASS]
+    # Una orden de pase precargada no habilita un segundo pase en el mismo paso.
+    env.step(stay(env, **{carrier: PASS, receiver: PASS}))
+    assert env.holder[enemy] == receiver
+    assert tuple(env.flag[enemy]) == positions[1]
+    assert [a for a in env.agents if env.carrying(a)] == [receiver]
+    assert env.stats[f"passes_{team}"] == 1
 
 
 def test_pass_without_ally_is_masked_and_noop():
@@ -138,14 +239,18 @@ def test_pass_without_ally_is_masked_and_noop():
 
 
 # ---------- ocupación y camino garantizado ----------
-def test_agents_block_but_bases_are_shared():
-    env = make(n=2)
-    place(env, walls=np.zeros((8, 8), bool), blue_0=(2, 2), blue_1=(2, 3), red_0=(7, 7), red_1=(0, 7))
+@pytest.mark.parametrize("n", TEAM_SIZES)
+def test_agents_block_but_bases_are_shared(n):
+    env = make(n=n, size=M1["size"])
+    place(env, blue_0=(2, 2), blue_1=(2, 3))
+    assert not env.action_mask("blue_0")[E]
     env.step(stay(env, blue_0=E))  # celda ocupada por un aliado
     assert (env.pos["blue_0"] == (2, 2)).all()
-    place(env, blue_0=(4, 6), red_0=(4, 7))  # el rojo está sobre su base
+    row, col = env.base["red"]
+    place(env, blue_0=(row, col - 1), red_0=(row, col))
+    assert env.action_mask("blue_0")[E]
     env.step(stay(env, blue_0=E))  # el azul igual entra a la base roja (compartida)
-    assert (env.pos["blue_0"] == (4, 7)).all()
+    np.testing.assert_array_equal(env.pos["blue_0"], env.pos["red_0"])
 
 
 def corridor_walls(size=8):
@@ -213,30 +318,30 @@ def test_forced_blocker_must_move_after_event():
     assert path_exists(env, "blue") and not env.forced
 
 
-def test_path_invariant_fuzz():
-    """En episodios aleatorios con paredes, después de cada paso existe camino
-    bandera -> base para ambos equipos (o hay obligados a moverse), y ningún
-    agente entra a una celda no compartible ya ocupada."""
-    rng = np.random.default_rng(0)
-    for seed in range(60):
-        env = CTFParallelEnv(size=10, n_per_team=2, max_steps=80, n_boxes=3, n_walls=3)
-        env.reset(seed=seed)
+@pytest.mark.parametrize("n", TEAM_SIZES)
+def test_path_invariant_fuzz(n):
+    """En partidas aleatorias, cada camino está libre o tiene un bloqueador obligado."""
+    env = CTFParallelEnv(**M1, n_per_team=n)
+    for seed in range(100):
+        rng = np.random.default_rng(seed)
+        _, infos = env.reset(seed=seed)
         while env.agents:
-            masks = {a: env.action_mask(a) for a in env.agents}
-            acts = {a: int(rng.choice(np.flatnonzero(m))) for a, m in masks.items()}
-            before = {a: tuple(env.pos[a]) for a in env.agents}
-            shareable = {(r, c) for r in range(10) for c in range(10) if env._shareable((r, c))}
-            env.step(acts)
-            if not env.agents:
-                break
-            for e in TEAMS:
-                assert path_exists(env, e) or env.forced, (seed, env.t, e)
-            for a in before:  # quien se movió a una celda no compartible la tiene para sí
-                q = tuple(env.pos[a])
-                if q != before[a] and q not in shareable:  # regla vigente al moverse
-                    others = [b for b in before if b != a and tuple(env.pos[b]) == q]
-                    assert not others, (seed, env.t, a, others)
-                assert not env.walls[q]
+            acts = {a: int(rng.choice(np.flatnonzero(infos[a]["action_mask"]))) for a in env.agents}
+            before = {a: tuple(p) for a, p in env.pos.items()}
+            shareable = {tuple(p) for p in [*env.base.values(), *env.flag.values()] if env._shareable(p)}
+            _, rewards, _, _, infos = env.step(acts)
+            if env.agents:
+                assert_paths_open_or_being_cleared(env, seed)
+            after = [tuple(p) for p in env.pos.values()]
+            for a, p in env.pos.items():
+                q = tuple(p)
+                # Un agente puede ocupar una celda que otro desocupó antes en el mismo paso.
+                if q != before[a] and q not in shareable:
+                    assert after.count(q) == 1, (seed, env.t, a, q)
+                assert not env.walls[q], (seed, env.t, a, q)
+                assert rewards[a] == rewards[f"{env.team(a)}_0"]
+            assert rewards["blue_0"] == -rewards["red_0"]
+    print(f"{n}v{n}: 100 partidas Random vs Random")
 
 
 # ---------- mapas ----------
@@ -261,9 +366,10 @@ def test_bfs_distance_respects_walls():
 
 
 # ---------- recompensa ----------
-def test_zero_sum_and_marker_cancels_at_end():
+@pytest.mark.parametrize("n", TEAM_SIZES)
+def test_zero_sum_and_marker_cancels_at_end(n):
     for seed in range(5):
-        env = CTFParallelEnv(size=8, n_per_team=2, max_steps=60, shaping_scale=0.5, n_boxes=2, n_walls=2)
+        env = CTFParallelEnv(**M1, n_per_team=n, shaping_scale=0.5)
         env.reset(seed=seed)
         rng = np.random.default_rng(seed)
         total = 0.0
@@ -273,6 +379,28 @@ def test_zero_sum_and_marker_cancels_at_end():
             total += r["blue_0"]
         expected = {"blue": 1.0, "red": -1.0, None: 0.0}[info["blue_0"]["winner"]]
         assert abs(total - expected) < 1e-9, (seed, total)
+
+
+@pytest.mark.parametrize("n", TEAM_SIZES)
+@pytest.mark.parametrize("ending", ("victory", "draw", "timeout"))
+def test_episode_endings(n, ending):
+    env = make(n=n, size=M1["size"], max_steps=1)
+    row, red_col = env.base["red"]
+    place(env, blue_0=(row, 1), red_0=(row, red_col - 1))
+    if ending != "timeout":
+        give(env, "blue_0", "red")
+    if ending == "draw":
+        give(env, "red_0", "blue")
+    acts = stay(env, blue_0=STAY if ending == "timeout" else W, red_0=W if ending == "draw" else STAY)
+    _, rewards, term, trunc, infos = env.step(acts)
+    assert not env.agents
+    for a in env.possible_agents:
+        assert term[a] == (ending != "timeout")
+        assert trunc[a] == (ending == "timeout")
+        assert infos[a]["winner"] == ("blue" if ending == "victory" else None)
+        expected = env.r_win if env.team(a) == "blue" else -env.r_win
+        assert rewards[a] == (expected if ending == "victory" else 0.0)
+    assert env.marker() == 0.0
 
 
 def test_marker_moves_with_flags():
@@ -285,10 +413,16 @@ def test_marker_moves_with_flags():
 
 
 # ---------- vista egocéntrica ----------
-def test_red_view_mirrors_blue_view():
-    env = make()
-    place(env, walls=np.zeros((8, 8), bool), blue_0=(2, 1), red_0=(2, 6))
-    assert np.allclose(env._obs("blue_0"), env._obs("red_0"))
+@pytest.mark.parametrize("n", TEAM_SIZES)
+@pytest.mark.parametrize("size", BOARD_SIZES)
+def test_red_view_mirrors_blue_view(n, size):
+    env = make(n=n, size=size)
+    place(env, **{f"{team}_{i}": (i + 1, 1 if team == "blue" else size - 2)
+                  for team in TEAMS for i in range(n)})
+    for i in range(n):
+        blue, red = f"blue_{i}", f"red_{i}"
+        np.testing.assert_array_equal(env._obs(blue), env._obs(red))
+        np.testing.assert_array_equal(env.action_mask(blue), env.action_mask(red))
     assert np.allclose(env.state("blue"), env.state("red"))
 
 

@@ -1,0 +1,1144 @@
+[
+  {
+    "epoch": 25,
+    "steps": 51200,
+    "path": "epoch_000025.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step20480",
+          "step40960"
+        ],
+        "red": [
+          "random",
+          "step20480",
+          "step40960"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 50,
+    "steps": 102400,
+    "path": "epoch_000050.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step20480",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400"
+        ],
+        "red": [
+          "random",
+          "step20480",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 75,
+    "steps": 153600,
+    "path": "epoch_000075.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step20480",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360"
+        ],
+        "red": [
+          "random",
+          "step20480",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 100,
+    "steps": 204800,
+    "path": "epoch_000100.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step20480",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800"
+        ],
+        "red": [
+          "random",
+          "step20480",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 125,
+    "steps": 256000,
+    "path": "epoch_000125.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step20480",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760"
+        ],
+        "red": [
+          "random",
+          "step20480",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 150,
+    "steps": 307200,
+    "path": "epoch_000150.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step20480",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200"
+        ],
+        "red": [
+          "random",
+          "step20480",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 175,
+    "steps": 358400,
+    "path": "epoch_000175.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step20480",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160"
+        ],
+        "red": [
+          "random",
+          "step20480",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 200,
+    "steps": 409600,
+    "path": "epoch_000200.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600"
+        ],
+        "red": [
+          "random",
+          "step40960",
+          "step61440",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 225,
+    "steps": 460800,
+    "path": "epoch_000225.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560"
+        ],
+        "red": [
+          "random",
+          "step81920",
+          "step102400",
+          "step122880",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 250,
+    "steps": 512000,
+    "path": "epoch_000250.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000"
+        ],
+        "red": [
+          "random",
+          "step143360",
+          "step163840",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 275,
+    "steps": 563200,
+    "path": "epoch_000275.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960"
+        ],
+        "red": [
+          "random",
+          "step184320",
+          "step204800",
+          "step225280",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 300,
+    "steps": 614400,
+    "path": "epoch_000300.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400"
+        ],
+        "red": [
+          "random",
+          "step245760",
+          "step266240",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 325,
+    "steps": 665600,
+    "path": "epoch_000325.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360"
+        ],
+        "red": [
+          "random",
+          "step286720",
+          "step307200",
+          "step327680",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 350,
+    "steps": 716800,
+    "path": "epoch_000350.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800"
+        ],
+        "red": [
+          "random",
+          "step348160",
+          "step368640",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 375,
+    "steps": 768000,
+    "path": "epoch_000375.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760"
+        ],
+        "red": [
+          "random",
+          "step389120",
+          "step409600",
+          "step430080",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 400,
+    "steps": 819200,
+    "path": "epoch_000400.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200"
+        ],
+        "red": [
+          "random",
+          "step450560",
+          "step471040",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 425,
+    "steps": 870400,
+    "path": "epoch_000425.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160"
+        ],
+        "red": [
+          "random",
+          "step491520",
+          "step512000",
+          "step532480",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 450,
+    "steps": 921600,
+    "path": "epoch_000450.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600"
+        ],
+        "red": [
+          "random",
+          "step552960",
+          "step573440",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 475,
+    "steps": 972800,
+    "path": "epoch_000475.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600",
+          "step942080",
+          "step962560"
+        ],
+        "red": [
+          "random",
+          "step593920",
+          "step614400",
+          "step634880",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600",
+          "step942080",
+          "step962560"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 500,
+    "steps": 1024000,
+    "path": "epoch_000500.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600",
+          "step942080",
+          "step962560",
+          "step983040",
+          "step1003520",
+          "step1024000"
+        ],
+        "red": [
+          "random",
+          "step655360",
+          "step675840",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600",
+          "step942080",
+          "step962560",
+          "step983040",
+          "step1003520",
+          "step1024000"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 525,
+    "steps": 1075200,
+    "path": "epoch_000525.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600",
+          "step942080",
+          "step962560",
+          "step983040",
+          "step1003520",
+          "step1024000",
+          "step1044480",
+          "step1064960"
+        ],
+        "red": [
+          "random",
+          "step696320",
+          "step716800",
+          "step737280",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600",
+          "step942080",
+          "step962560",
+          "step983040",
+          "step1003520",
+          "step1024000",
+          "step1044480",
+          "step1064960"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 550,
+    "steps": 1126400,
+    "path": "epoch_000550.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600",
+          "step942080",
+          "step962560",
+          "step983040",
+          "step1003520",
+          "step1024000",
+          "step1044480",
+          "step1064960",
+          "step1085440",
+          "step1105920",
+          "step1126400"
+        ],
+        "red": [
+          "random",
+          "step757760",
+          "step778240",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600",
+          "step942080",
+          "step962560",
+          "step983040",
+          "step1003520",
+          "step1024000",
+          "step1044480",
+          "step1064960",
+          "step1085440",
+          "step1105920",
+          "step1126400"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 575,
+    "steps": 1177600,
+    "path": "epoch_000575.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600",
+          "step942080",
+          "step962560",
+          "step983040",
+          "step1003520",
+          "step1024000",
+          "step1044480",
+          "step1064960",
+          "step1085440",
+          "step1105920",
+          "step1126400",
+          "step1146880",
+          "step1167360"
+        ],
+        "red": [
+          "random",
+          "step798720",
+          "step819200",
+          "step839680",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600",
+          "step942080",
+          "step962560",
+          "step983040",
+          "step1003520",
+          "step1024000",
+          "step1044480",
+          "step1064960",
+          "step1085440",
+          "step1105920",
+          "step1126400",
+          "step1146880",
+          "step1167360"
+        ]
+      }
+    }
+  },
+  {
+    "epoch": 600,
+    "steps": 1228800,
+    "path": "epoch_000600.pt",
+    "meta": {
+      "league": {
+        "blue": [
+          "random",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600",
+          "step942080",
+          "step962560",
+          "step983040",
+          "step1003520",
+          "step1024000",
+          "step1044480",
+          "step1064960",
+          "step1085440",
+          "step1105920",
+          "step1126400",
+          "step1146880",
+          "step1167360",
+          "step1187840",
+          "step1208320",
+          "step1228800"
+        ],
+        "red": [
+          "random",
+          "step860160",
+          "step880640",
+          "step901120",
+          "step921600",
+          "step942080",
+          "step962560",
+          "step983040",
+          "step1003520",
+          "step1024000",
+          "step1044480",
+          "step1064960",
+          "step1085440",
+          "step1105920",
+          "step1126400",
+          "step1146880",
+          "step1167360",
+          "step1187840",
+          "step1208320",
+          "step1228800"
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,11 @@
+# Matriz de experimentos del MAPPO propio. El resto de parámetros viene de la configuración corregida.
+base_config: selfplay_2v2_walls_fix.yaml
+team_sizes: [2, 3, 4]
+seeds: [0, 1, 2]
+anneal_by_budget:
+  600: 500
+  400: 333
+  300: 250
+benchmark:
+  seed: 42
+  iterations: 10
