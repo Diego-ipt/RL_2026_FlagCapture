@@ -240,5 +240,3 @@ scripts/rllib_queue.sh
 tests/test_rllib_queue.py
 
 
-# Evaluación experimental local y galería
-/runs/evaluation_final/
