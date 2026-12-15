@@ -230,3 +230,25 @@ La cola consolida y genera la galería automáticamente. Para repetir operacione
 .venv/bin/python scripts/replay_evaluation.py --gallery
 .venv/bin/python scripts/replay_evaluation.py --row 42 --fps 8
 ```
+
+## Gráficos de evaluación y entrenamiento
+
+Desde la raíz, con pandas y Matplotlib instalados en la `.venv`, se pueden regenerar las figuras sin ejecutar partidas ni cargar modelos.
+
+```bash
+.venv/bin/python scripts/plot_evaluation.py
+```
+
+El [script](scripts/plot_evaluation.py) lee los cuatro `summary_by_*.csv` de `runs/evaluation_final/consolidated/` y contrasta los recuentos con `evaluation_all.csv` si existe. Guarda los PNG individuales y las tablas de eventos y coste en `runs/evaluation_final/figuras_M1/`. Si faltan las métricas de entrenamiento, omite las dos figuras y la tabla de coste que dependen de ellas. Usa `--evaluation-only` para trabajar exclusivamente con la evaluación.
+
+```bash
+# Cambiar el mapa de referencia y exportar imágenes de alta resolución
+.venv/bin/python scripts/plot_evaluation.py --reference M8 --dpi 300
+
+# Generar figuras a partir de copias de los CSV en otro directorio
+.venv/bin/python scripts/plot_evaluation.py --evaluation-only --input datos/consolidated --out figuras
+```
+
+La referencia determina las vistas detalladas, incluida la matriz y el desglose por color. Los mapas de calor comparan todos los escenarios disponibles. La puntuación equivale a victorias más medio empate como fracción del total. La variabilidad corresponde a la desviación estándar muestral entre semillas de entrenamiento. Las tasas de eventos por 100 pasos se calculan por réplica antes de promediar. Para comparar tamaños, tener presente que los escenarios de 16×16 y 18×18 admiten 200 pasos y los demás 150.
+
+Las curvas de entrenamiento ponderan por partidas terminadas en una ventana móvil de 15 bloques por semilla, ajustable con `--smooth`. Muestran el rendimiento interno de la liga. Las comparaciones con rivales fijos proceden de la evaluación de los checkpoints finales. Para dibujar métricas concretas de runs individuales se conserva `scripts/plot.py`.
