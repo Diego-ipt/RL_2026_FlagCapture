@@ -32,7 +32,7 @@ def play(pa, pb, env, episodes=200, seed=12345):
     Devuelve una lista de dicts por partida: side, result, len, ret.
     En mapas asimétricos cada mapa se juega dos veces, una con cada color, para que
     ninguno salga favorecido por el sorteo del mapa."""
-    paired = not getattr(env, "symmetric_map", True)
+    paired = getattr(env, "map_options", {}).get("symmetry") in (False, "asymmetric")
     games = []
     for k in range(episodes):
         side = "blue" if k % 2 == 0 else "red"

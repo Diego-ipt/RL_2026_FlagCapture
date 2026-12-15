@@ -13,7 +13,7 @@ def test_asymmetric_maps_valid_and_not_mirrored():
     rng = np.random.default_rng(0)
     mirrored = 0
     for _ in range(30):
-        w = generate_map(size, rng, 4, 4, bases=bases, symmetric=False)
+        w = generate_map(size, rng, 4, 4, bases=bases, symmetry=False)
         assert connected(w)
         assert not any(w[c] for c in prot)
         mirrored += bool((w == w[:, ::-1]).all())
@@ -21,7 +21,7 @@ def test_asymmetric_maps_valid_and_not_mirrored():
 
 
 def test_env_asymmetric_episode_runs():
-    env = CTFParallelEnv(size=14, n_per_team=2, max_steps=50, n_boxes=4, n_walls=4, symmetric_map=False)
+    env = CTFParallelEnv(size=14, n_per_team=2, max_steps=50, n_boxes=4, n_walls=4, symmetry=False)
     obs, info = env.reset(seed=3)
     while env.agents:
         acts = {a: int(np.flatnonzero(info[a]["action_mask"])[0]) for a in env.agents}

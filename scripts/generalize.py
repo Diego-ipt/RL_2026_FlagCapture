@@ -31,9 +31,9 @@ MAPS = {
     "8x8":              dict(size=8, n_boxes=1, n_walls=1, max_steps=120),
     "10x10 (entren.)":  dict(),
     "10x10 + obstác.":  dict(n_boxes=4, n_walls=4),
-    "10x10 asimétr.":   dict(n_boxes=4, n_walls=4, symmetric_map=False),
+    "10x10 asimétr.":   dict(n_boxes=4, n_walls=4, symmetry=False),
     "14x14":            dict(size=14, n_boxes=4, n_walls=4, max_steps=210),
-    "14x14 asimétr.":   dict(size=14, n_boxes=4, n_walls=4, max_steps=210, symmetric_map=False),
+    "14x14 asimétr.":   dict(size=14, n_boxes=4, n_walls=4, max_steps=210, symmetry=False),
     "18x18":            dict(size=18, n_boxes=6, n_walls=6, max_steps=270),
 }
 OPPONENTS = ("random", "heuristic")
